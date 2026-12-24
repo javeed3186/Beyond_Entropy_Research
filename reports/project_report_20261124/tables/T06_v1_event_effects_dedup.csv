@@ -1,0 +1,10 @@
+construct,analysis_label,n,kruskal_H,epsilon_squared,holm_adjusted_omnibus_p,significant_pairwise_of_15
+S,All records,702,166.4246,0.2319,1.267e-33,9
+S,One record per cluster,486,25.8612,0.0435,0.0001899,2
+S,Cluster means,486,25.6338,0.043,0.0002102,2
+F,All records,702,112.0823,0.1539,2.9739999999999997e-22,8
+F,One record per cluster,486,88.5239,0.174,4.116e-17,8
+F,Cluster means,486,89.2371,0.1755,2.915e-17,8
+D,All records,701,36.4126,0.0452,7.854e-07,4
+D,One record per cluster,485,18.0304,0.0272,0.002909,0
+D,Cluster means,485,16.1469,0.0233,0.006437,0

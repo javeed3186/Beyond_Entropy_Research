@@ -1,0 +1,9 @@
+stage,n
+Sampled URLs (T2),20
+Publisher HTTP 200,13
+Publisher full text (>= 150 words),11
+Publisher retrieval failed (403/406/429/robots),7
+Archive copy exists (of 8 text failures),8
+Archive fetch permitted and recovered,6
+"Restricted (paywall/robots), not fetched",2
+Full text available after fallback,17

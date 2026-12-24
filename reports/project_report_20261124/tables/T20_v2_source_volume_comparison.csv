@@ -1,0 +1,11 @@
+event_id,v1_raw_retrieved,v1_hit_cap,gdelt_matched_all_languages,gdelt_matched_english,mediacloud_query_variant,mediacloud_matches_chosen_query
+E001,200.0,True,,,FT,267
+E002,200.0,True,3417.0,,FT,2353
+E003,20.0,True,,2322.0,FT,1795
+E004,,,19.0,17.0,FT,17
+E005,30.0,False,,26.0,FT,159
+E006,135.0,False,135.0,132.0,FT,91
+E007,20.0,True,,,TI,241
+E008,200.0,True,211.0,,FT,349
+E009,200.0,True,,2732.0,TI,260
+E010,20.0,True,317.0,317.0,FT,158

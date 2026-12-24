@@ -1,135 +1,401 @@
 """
-Phase 1 pilot collector -- GDELT only, for now.
-
-Reddit's public search.json endpoint is currently returning 403 (blocked)
-from your machine, which is a separate problem (see the note at the
-bottom of this file) -- not something to fix by adding retries here.
-Keep this script focused on getting a clean GDELT pilot working first.
+Phase 1 pilot collector -- GDELT.
 
 Usage:
     python collect_gdelt.py
+        -> collect all events
+
+    python collect_gdelt.py E005
+        -> collect only E005
+
+The E005-only mode is useful for controlled source comparisons.
 """
 
-import requests
-import pandas as pd
 import json
-import time
 import os
+import sys
+import time
+
+import pandas as pd
+import requests
+
 
 RAW_DIR = "data/raw/online"
 os.makedirs(RAW_DIR, exist_ok=True)
 
-HEADERS = {"User-Agent": "Mozilla/5.0 (phase1-research-pilot/0.2)"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (phase1-research-pilot/0.3)"
+}
 
-# GDELT explicitly asked for 1 request per 5 seconds. We're using a much
-# more conservative gap here because a burst of test calls earlier in this
-# session appears to have triggered a temporary IP-level cooldown, not
-# because single requests need this much space in normal operation.
+# Conservative delay because GDELT has been returning 429 responses.
 SECONDS_BETWEEN_REQUESTS = 30
+
 MAX_RETRIES_ON_429 = 2
 
+# Important:
+# Use the same maximum request size as the MediaCloud pilot.
+MAX_RECORDS = 200
 
-def query_gdelt(query, start_date, end_date, max_records=20):
+
+def query_gdelt(query, start_date, end_date):
+    """
+    Query the GDELT DOC API.
+    """
+
     params = {
         "query": query,
         "mode": "artlist",
         "format": "json",
-        "maxrecords": max_records,
+        "maxrecords": MAX_RECORDS,
         "startdatetime": start_date,
         "enddatetime": end_date,
     }
+
     resp = requests.get(
         "https://api.gdeltproject.org/api/v2/doc/doc",
         params=params,
         headers=HEADERS,
         timeout=30,
     )
+
+    if resp.status_code == 429:
+        print(
+            "-> GDELT Retry-After: "
+            f"{resp.headers.get('Retry-After', 'not provided')}"
+        )
+        print(
+            f"-> GDELT response: {resp.text[:500]}"
+        )
+
     return resp
 
-
 def to_gdelt_datetime(date_str):
-    return date_str.replace("-", "") + "000000"
+    """
+    Convert DD-MM-YYYY to GDELT YYYYMMDDHHMMSS.
+    """
+
+    return pd.to_datetime(
+        date_str,
+        format="%d-%m-%Y"
+    ).strftime("%Y%m%d000000")
+
+
+def collect_event(row):
+    """
+    Collect one event from GDELT.
+    """
+
+    event_id = row["event_id"]
+    query = row["gdelt_query"]
+    anchor = row["anchor_date"]
+
+    if pd.isna(anchor) or pd.isna(query):
+        print(
+            f"[{event_id}] missing anchor_date or gdelt_query, skipping"
+        )
+        return False
+
+    start = to_gdelt_datetime(anchor)
+
+    end_ts = (
+        pd.to_datetime(
+            anchor,
+            format="%d-%m-%Y"
+        )
+        + pd.Timedelta(days=7)
+    )
+
+    end = end_ts.strftime("%Y%m%d000000")
+
+    print()
+    print("=" * 70)
+    print(f"EVENT: {event_id}")
+    print(f"QUERY: {query}")
+    print(f"START: {start}")
+    print(f"END:   {end}")
+    print(f"MAX RECORDS: {MAX_RECORDS}")
+    print("=" * 70)
+
+    # ---------------------------------------------------------
+    # Initial request
+    # ---------------------------------------------------------
+
+    try:
+
+        resp = query_gdelt(
+            query,
+            start,
+            end
+        )
+
+    except requests.exceptions.RequestException as exc:
+
+        print(
+            f"-> request failed "
+            f"({type(exc).__name__}): {exc}"
+        )
+
+        return False
+
+    print(f"Status: {resp.status_code}")
+
+    # ---------------------------------------------------------
+    # Retry 429 responses
+    # ---------------------------------------------------------
+
+    attempt = 0
+
+    while (
+        resp.status_code == 429
+        and attempt < MAX_RETRIES_ON_429
+    ):
+
+        attempt += 1
+
+        wait = 30 * attempt
+
+        print(
+            f"-> 429 rate limit"
+            f" | retry {attempt}/{MAX_RETRIES_ON_429}"
+            f" | waiting {wait}s"
+        )
+
+        time.sleep(wait)
+
+        try:
+
+            resp = query_gdelt(
+                query,
+                start,
+                end
+            )
+
+        except requests.exceptions.RequestException as exc:
+
+            print(
+                f"-> retry failed "
+                f"({type(exc).__name__}): {exc}"
+            )
+
+            return False
+
+        print(
+            f"Status after retry: {resp.status_code}"
+        )
+
+    # ---------------------------------------------------------
+    # Successful response
+    # ---------------------------------------------------------
+
+    if resp.status_code == 200:
+
+        try:
+
+            result = resp.json()
+
+            articles = result.get(
+                "articles",
+                []
+            )
+
+            output_file = (
+                f"{RAW_DIR}/{event_id}_gdelt.json"
+            )
+
+            with open(
+                output_file,
+                "w",
+                encoding="utf-8"
+            ) as f:
+
+                json.dump(
+                    result,
+                    f,
+                    indent=2
+                )
+
+            print(
+                f"SUCCESS: {len(articles)} articles saved"
+            )
+
+            print(
+                f"File: {output_file}"
+            )
+
+            return True
+
+        except json.JSONDecodeError:
+
+            output_file = (
+                f"{RAW_DIR}/{event_id}_raw.txt"
+            )
+
+            with open(
+                output_file,
+                "w",
+                encoding="utf-8"
+            ) as f:
+
+                f.write(resp.text)
+
+            print(
+                "WARNING: GDELT returned HTTP 200 "
+                "but response was not valid JSON."
+            )
+
+            print(
+                f"Raw response saved to: {output_file}"
+            )
+
+            return False
+
+    # ---------------------------------------------------------
+    # Rate limit after retries
+    # ---------------------------------------------------------
+
+    if resp.status_code == 429:
+
+        print(
+            "FAILED: GDELT still returned 429 "
+            "after retries."
+        )
+
+        print(
+            "Do not repeatedly retry immediately."
+        )
+
+        return False
+
+    # ---------------------------------------------------------
+    # Other HTTP errors
+    # ---------------------------------------------------------
+
+    print(
+        f"FAILED: HTTP {resp.status_code}"
+    )
+
+    print(
+        f"Response: {resp.text[:500]}"
+    )
+
+    return False
 
 
 def main():
-    events = pd.read_csv("event_list.csv")
 
-    for _, row in events.iterrows():
+    events = pd.read_csv(
+        "event_list.csv"
+    )
+
+    # ---------------------------------------------------------
+    # Optional event ID argument
+    # ---------------------------------------------------------
+
+    if len(sys.argv) > 1:
+
+        requested_event = sys.argv[1].strip().upper()
+
+        matching = events[
+            events["event_id"].astype(str).str.upper()
+            == requested_event
+        ]
+
+        if matching.empty:
+
+            print(
+                f"ERROR: Event '{requested_event}' "
+                f"was not found in event_list.csv"
+            )
+
+            print(
+                "Available events:"
+            )
+
+            print(
+                events["event_id"].tolist()
+            )
+
+            sys.exit(1)
+
+        events = matching
+
+        print(
+            f"Running ONLY event: {requested_event}"
+        )
+
+    else:
+
+        print(
+            "No event ID supplied."
+        )
+
+        print(
+            "Running all events."
+        )
+
+    # ---------------------------------------------------------
+    # Process selected events
+    # ---------------------------------------------------------
+
+    successful = []
+    failed = []
+
+    for index, (_, row) in enumerate(
+        events.iterrows()
+    ):
+
         event_id = row["event_id"]
-        query = row["gdelt_query"]
-        anchor = row["anchor_date"]
 
-        if pd.isna(anchor) or pd.isna(query):
-            print(f"[{event_id}] missing anchor_date or gdelt_query, skipping")
-            continue
+        success = collect_event(row)
 
-        start = to_gdelt_datetime(anchor)
-        end_ts = pd.to_datetime(anchor) + pd.Timedelta(days=7)
-        end = to_gdelt_datetime(end_ts.strftime("%Y-%m-%d"))
+        if success:
 
-        print(f"[{event_id}] querying: {query}")
-        try:
-            resp = query_gdelt(query, start, end)
-        except requests.exceptions.RequestException as e:
-            print(f"  -> request failed ({type(e).__name__}), skipping this event: {e}")
-            print(f"  waiting {SECONDS_BETWEEN_REQUESTS}s before next request...")
-            time.sleep(SECONDS_BETWEEN_REQUESTS)
-            continue
+            successful.append(event_id)
 
-        print(f"  status: {resp.status_code}")
-
-        attempt = 0
-        while resp.status_code == 429 and attempt < MAX_RETRIES_ON_429:
-            attempt += 1
-            wait = 30 * attempt
-            print(f"  -> 429, retry {attempt}/{MAX_RETRIES_ON_429} after {wait}s")
-            time.sleep(wait)
-            try:
-                resp = query_gdelt(query, start, end)
-            except requests.exceptions.RequestException as e:
-                print(f"  -> request failed on retry ({type(e).__name__}): {e}")
-                break
-            print(f"  status: {resp.status_code}")
-
-        if resp.status_code == 200:
-            try:
-                result = resp.json()
-                articles = result.get("articles", [])
-                with open(f"{RAW_DIR}/{event_id}_gdelt.json", "w") as f:
-                    json.dump(result, f, indent=2)
-                print(f"  -> {len(articles)} articles saved")
-            except json.JSONDecodeError:
-                # GDELT sometimes returns 200 with an empty/non-JSON body
-                # for zero-result queries -- save the raw text so you can
-                # inspect it rather than crashing.
-                with open(f"{RAW_DIR}/{event_id}_raw.txt", "w") as f:
-                    f.write(resp.text)
-                print("  -> got 200 but not valid JSON, raw text saved for inspection")
-        elif resp.status_code == 429:
-            print("  -> rate limited (429). Wait longer between requests, "
-                  "or run this event alone and try again in a minute.")
         else:
-            print(f"  -> unexpected status {resp.status_code}, body: {resp.text[:200]}")
 
-        print(f"  waiting {SECONDS_BETWEEN_REQUESTS}s before next request...")
-        time.sleep(SECONDS_BETWEEN_REQUESTS)
+            failed.append(event_id)
 
-    print("\nDone. Check data/raw/online/ for each event's article count.")
-    print("A 429 for one event does not mean the others failed -- check each file.")
+        # Don't wait after the final event.
+        if index < len(events) - 1:
+
+            print()
+            print(
+                f"Waiting "
+                f"{SECONDS_BETWEEN_REQUESTS}s "
+                f"before next event..."
+            )
+
+            time.sleep(
+                SECONDS_BETWEEN_REQUESTS
+            )
+
+    # ---------------------------------------------------------
+    # Summary
+    # ---------------------------------------------------------
+
+    print()
+    print("=" * 70)
+    print("GDELT COLLECTION SUMMARY")
+    print("=" * 70)
+
+    print(
+        f"Successful: {successful if successful else 'None'}"
+    )
+
+    print(
+        f"Failed:     {failed if failed else 'None'}"
+    )
+
+    print(
+        f"Maximum records requested per event: "
+        f"{MAX_RECORDS}"
+    )
+
+    print(
+        f"Output directory: {RAW_DIR}"
+    )
 
 
 if __name__ == "__main__":
     main()
-
-
-# --- Reddit note ---
-# A 403 from reddit.com/search.json usually means the request is being
-# fingerprinted as a bot (missing headers reddit's anti-scraping layer
-# expects, or the IP/User-Agent combo is flagged). The fix is not to
-# retry harder against the public endpoint -- it's to use Reddit's
-# actual API properly:
-#   1. Create an app at https://www.reddit.com/prefs/apps (choose "script")
-#   2. pip install praw --break-system-packages
-#   3. Authenticate with client_id/client_secret/user_agent from step 1
-# This is a separate task from the GDELT fix above -- do it once GDELT
-# is producing clean results for all 10 events.

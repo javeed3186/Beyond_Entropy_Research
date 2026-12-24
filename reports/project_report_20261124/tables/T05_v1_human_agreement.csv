@@ -1,0 +1,12 @@
+exercise,construct,metric,alpha,ci95_lo,ci95_hi
+"Pilot (draft-0.4, 40 items)",S_head,ordinal,1.0,1.0,1.0
+"Pilot (draft-0.4, 40 items)",S_body,ordinal,0.883038,0.7543,0.9653
+"Pilot (draft-0.4, 40 items)",D,ordinal,0.918974,0.6914,1.0
+"Calibration round 1 (draft-0.5, 40 units)",S_head,ordinal,0.252624,-0.098507,0.551162
+"Calibration round 1 (draft-0.5, 40 units)",S_body,ordinal,0.281294,-0.035147,0.549886
+"Calibration round 1 (draft-0.5, 40 units)",D,ordinal,0.097143,-0.161765,0.479578
+"Calibration round 1 (draft-0.5, 40 units)",F1,nominal,0.843976,0.643456,1.0
+"Calibration round 1 (draft-0.5, 40 units)",F2,nominal,0.337147,-0.012821,0.631186
+"Calibration round 1 (draft-0.5, 40 units)",F3,nominal,0.108718,-0.19697,0.433692
+"Calibration round 1 (draft-0.5, 40 units)",F4,nominal,0.097143,-0.161765,0.479578
+"Calibration round 1 (draft-0.5, 40 units)",F5,ordinal,0.297644,-0.04274,0.588892

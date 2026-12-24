@@ -1,0 +1,5 @@
+dimension,n_features,mean_inter_feature_rho,cronbach_alpha_rank_z,composite_supported
+R1 Attribution,5,0.4486375904288414,0.8027008505108069,yes (α ≥ 0.70)
+R2 Evidential support (proxy),1,,,single indicator
+R3 Epistemic qualification,1,,,single indicator
+R4 Explanatory structure,3,0.055049834689262035,0.14876997860943691,no (α < 0.70)

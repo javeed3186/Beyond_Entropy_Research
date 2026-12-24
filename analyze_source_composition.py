@@ -1,10 +1,10 @@
-"""Summarize source composition from the existing GDELT and Media Cloud files.
+﻿"""Summarize source composition from the existing GDELT and Media Cloud files.
 
 Run from the project root with:
     python analyze_source_composition.py
 
 The output describes retrievals, not relative real-world coverage. In particular,
-the E004 zero-result label applies to the tested Media Cloud query/window only.
+E004 is a proposed replacement event awaiting relevance and coverage validation.
 """
 
 import csv
@@ -24,7 +24,7 @@ COLLECTION_STATUS = {
     "E001": "GDELT_CAP",
     "E002": "GDELT_CAP",
     "E003": "MEDIACLOUD_CAP",
-    "E004": "TESTED_ZERO_RESULT",
+    "E004": "PENDING_VALIDATION",
     "E005": "NORMAL",
     "E006": "NORMAL",
     "E007": "NORMAL",
@@ -33,8 +33,7 @@ COLLECTION_STATUS = {
     "E010": "NORMAL",
 }
 E004_STATUS_NOTE = (
-    "Classification refers only to the tested Media Cloud query/window; "
-    "it is not evidence of total real-world event coverage."
+    "Proposed WHO cancer report event; relevance and coverage validation pending."
 )
 
 # The collectors request at most 200 records per call.
@@ -330,7 +329,7 @@ def main():
     print("Wrote source-composition analysis to {}".format(OUTPUT_DIR))
     print("The tables describe retrievals; record counts are not comparative coverage percentages.")
     print("A 200-record result is flagged as hitting the request limit, not as an exact coverage count.")
-    print("E004 TESTED_ZERO_RESULT applies only to the tested Media Cloud query/window.")
+    print("E004 is a proposed replacement event; relevance and coverage validation are pending.")
 
 
 if __name__ == "__main__":

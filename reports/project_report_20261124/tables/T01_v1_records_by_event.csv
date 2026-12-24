@@ -1,0 +1,10 @@
+event_id,event,records,eligible_records,content_clusters,domains
+E001,US federal government shutdown ends,171,169.0,50.0,163
+E002,Red Fort car blast in Old Delhi,144,144.0,138.0,37
+E003,WHO declares Ebola (Bundibugyo virus) PHEIC in DRC/Uganda,6,,,5
+E005,2025 Cebu earthquake,24,24.0,24.0,11
+E006,Hurricane Genevieve reaches Category 5,104,104.0,59.0,76
+E007,Nvidia physical AI keynote at CES 2026,11,,,9
+E008,Google I/O 2026 - Gemini 3.5 and Gemini Omni launch,148,144.0,128.0,83
+E009,One Battle After Another wins Best Picture at the 2026 Academy Awards,137,117.0,87.0,108
+E010,Sarah Mullally installed as Archbishop of Canterbury,14,,,11
