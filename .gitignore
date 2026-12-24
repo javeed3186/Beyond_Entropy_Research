@@ -2,3 +2,29 @@
 venv/
 __pycache__/
 *.pyc
+
+# Research data: keep local, do not commit wholesale
+/Phase2_Final/
+/data/raw/
+/data/processed/
+/reports/Phase2/audit/
+
+# Local backups and verification packages
+*.bak
+*.backup*
+/phase2_verification_package_20261025_173605.zip
+
+# Phase 3 record-level audit outputs and original workbook
+/Phase3_Analysis/tables/missing_score_audit_included.csv
+/Phase3_Analysis/Beyond_Entropy_Phase3_Analysis_Tables.xlsx
+
+# Phase 2 review and audit working materials
+/reports/Phase2/
+/phase2_review_batch/
+/phase2_all_batches_consolidated_package/
+/phase2_all_26_batches_summary.csv
+/phase2_all_759_records_consolidated_tracker.csv
+/phase2_all_batches_completion_status.md
+/phase2_source_audit_report_2026-10-25.md
+
+*PRIVATE*

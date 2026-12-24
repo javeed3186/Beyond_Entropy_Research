@@ -1,712 +1,114 @@
 # Beyond Entropy: Reliability-Aware Sample Selection for Test-Time Fake News Detection
 
-## 1. Project Overview
-
-**Research Title:** Beyond Entropy: Reliability-Aware Sample Selection for Test-Time Fake News Detection
-
-This project investigates whether **model uncertainty/entropy alone is sufficient for selecting reliable samples during test-time fake news detection**, and whether additional reliability information can improve sample selection for test-time adaptation.
-
-The project is currently transitioning from **Phase 1 data-source feasibility and collection** toward establishing a reliable, reproducible news-data pipeline using **Media Cloud**.
-
-The initial online-news collection experiments were conducted using **GDELT**. However, repeated HTTP 429 rate-limit responses were encountered during multi-event collection. Because reliable large-scale collection is required before proceeding to annotation and model experiments, **Media Cloud is now being investigated as the primary alternative for online-news search and collection**.
-
----
-
-# 2. Research Pipeline
-
-The planned end-to-end workflow is:
-
-```text
-Event Selection
-      ↓
-Data Collection
-      ↓
-Data Cleaning & Event Matching
-      ↓
-Human Annotation
-      ↓
-Reliability Scoring (ABS / RS)
-      ↓
-Statistical Analysis
-      ↓
-Fake-News Detection Baseline
-      ↓
-Entropy-Based Sample Selection
-      ↓
-Reliability-Aware Sample Selection
-      ↓
-Test-Time Adaptation
-      ↓
-Ablation & Robustness
-      ↓
-Final Evaluation
-      ↓
-Research Paper
-```
-
-### Present position
-
-The project is currently between:
-
-```text
-Event Selection
-      ↓
-Data Collection
-      ↓
-Data-Source Validation
-      ↓
-Media Cloud Integration  ← CURRENT PHASE
-      ↓
-Reliable Corpus Construction
-      ↓
-Annotation
-      ↓
-Model Experiments
-```
-
-The downstream reliability-scoring and test-time-adaptation experiments have **not yet begun**.
-
----
-
-# 3. Current Status
-
-## Completed
-
-* Research direction and initial methodology defined
-* Initial 10-event pilot created
-* Event metadata structure created
-* GDELT selected and tested as the initial online-news discovery source
-* Cebu earthquake pilot successfully retrieved 20 articles
-* Returned articles manually inspected
-* Language-scope issue identified
-* English-only corpus scope selected for the initial study
-* Trafilatura tested for article-text extraction
-* Three text-heavy articles successfully extracted
-* GDELT rate-limit behavior investigated
-* HTTP 429 issue confirmed during multi-event collection
-* Python virtual environment and basic dependencies configured
-* Media Cloud identified as an alternative online-news search/data source
-* Media Cloud search output downloaded and inspected
-* Initial Media Cloud data is now being evaluated for compatibility with the existing collection pipeline
-
-## Currently in Progress
-
-* Replacing or adapting the GDELT collection layer with Media Cloud
-* Understanding the Media Cloud search/result structure
-* Mapping Media Cloud fields to the fields required by the existing pipeline
-* Testing Media Cloud event-based collection
-* Validating article relevance and event matching
-* Validating article-text extraction from Media Cloud results
-* Establishing a reproducible collection procedure
-* Completing and validating the 10-event pilot
-
-## Not Yet Completed
-
-* Final large-scale corpus
-* 50–100 event collection
-* Human annotation
-* Krippendorff's alpha analysis
-* ABS model
-* RS model
-* Fake-news detection model
-* Entropy baseline
-* Reliability-aware sample selection
-* Test-time adaptation experiments
-* Ablation studies
-* Final statistical evaluation
-* Final research paper
-
----
-
-# 4. Phase 1 — Data Collection and Source Validation
-
-The first phase of the project focuses on establishing a reliable event-based news collection pipeline.
-
-The objective is **not simply to collect as many articles as possible**.
-
-The collection pipeline must produce data that is:
-
-* relevant to the selected event
-* associated with a known event ID
-* within the defined collection window
-* sufficiently diverse in source coverage
-* usable for downstream text analysis
-* reproducible
-* traceable to its original URL/source
-
-Only after this pipeline is stable should the project scale to the larger research corpus.
-
----
-
-# 5. Event-Based Collection Design
-
-The collection is organized around **specific real-world events** rather than unrelated news articles.
-
-Each event contains:
-
-* `event_id`
-* `event_name`
-* `category`
-* `anchor_date`
-* `keywords`
-* search query
-* notes
-
-The event-based design allows the study to collect different media coverage surrounding the **same underlying event**.
-
-Example:
-
-```text
-Event: 2025 Cebu earthquake
-Event ID: E005
-Category: Disaster
-Anchor date: 2025-09-30
-Search query: "Cebu earthquake"
-```
-
-The event definition is retained with each collected article so that later analysis can compare coverage while preserving event identity.
-
----
-
-# 6. Initial GDELT Investigation
-
-GDELT was the original online-news discovery source used during Phase 1.
-
-A Cebu earthquake query:
-
-```text
-"Cebu earthquake"
-```
-
-successfully returned:
-
-```text
-20 articles
-```
-
-The results were saved as:
-
-```text
-data/raw/online/E005_gdelt.json
-```
-
-The returned articles included different types of event coverage, including:
-
-* death-toll updates
-* scientific explanations
-* government response
-* international responses
-* relief efforts
-* human-interest stories
-
-This demonstrated that event-based online-news discovery was technically feasible.
-
----
-
-# 7. GDELT Rate-Limit Problem
-
-During multi-event collection, GDELT repeatedly returned:
-
-```text
-HTTP 429
-Too Many Requests
-```
-
-Different request-spacing strategies were tested, including:
-
-```text
-6 seconds
-15 seconds
-30 seconds
-```
-
-Limited retries were also introduced.
-
-Some events eventually succeeded after retrying, while others continued to receive 429 responses or experienced connection timeouts.
-
-### Important methodological rule
-
-A rate-limit response must never be interpreted as an absence of news coverage.
-
-```text
-429 ≠ zero articles
-```
-
-A successful search response is required before making a statement about article availability.
-
-### Current decision
-
-Because the research requires a reproducible collection procedure before scaling to a larger corpus, the project is now investigating **Media Cloud as the replacement/alternative online-news search layer**.
-
-GDELT therefore remains part of the project's **initial feasibility investigation**, but it is no longer the preferred collection path while the Media Cloud pipeline is being evaluated.
-
----
-
-# 8. Media Cloud — Current Phase
-
-Media Cloud is now being investigated as the next online-news collection source.
-
-The current objective is to determine whether Media Cloud can provide the information required by the downstream research pipeline.
-
-The investigation includes:
-
-```text
-Media Cloud Search
-      ↓
-Search Results
-      ↓
-Article Metadata
-      ↓
-Event Matching
-      ↓
-Article URL
-      ↓
-Article Text Extraction
-      ↓
-Cleaning / Deduplication
-      ↓
-Research Corpus
-```
-
-The initial Media Cloud search data has been downloaded and inspected.
-
-The next task is to establish the mapping between Media Cloud results and the fields currently expected by the project.
-
----
-
-# 9. Media Cloud Field Validation
-
-The existing downstream pipeline requires article-level information such as:
-
-* event ID
-* article title/headline
-* source/domain
-* publication date
-* article URL
-* search/event information
-* article text where available
-
-The Media Cloud integration will therefore be evaluated based on whether these fields can be obtained consistently.
-
-The integration should use a normalization layer rather than tightly coupling the rest of the project to Media Cloud's raw response format.
-
-Conceptually:
-
-```text
-Media Cloud Response
-        ↓
-Normalization Layer
-        ↓
-Standard Article Record
-        ↓
-Existing Research Pipeline
-```
-
-This makes it possible to change the news source later without rewriting the entire research system.
-
----
-
-# 10. Language Scope
-
-The Cebu pilot exposed a multilingual-data issue.
-
-Some returned articles were not in English.
-
-Because the initial linguistic analysis and model development are English-oriented, the current corpus scope is:
-
-> **English-language articles for the initial research study.**
-
-Non-English articles will be filtered from the primary corpus and documented as a dataset limitation.
-
-Language filtering should occur during the data-cleaning stage rather than silently discarding records without documentation.
-
----
-
-# 11. Article Text Extraction
-
-The research requires article text for later linguistic and reliability analysis.
-
-**Trafilatura** was tested as the initial article-text extraction method.
-
-Three text-heavy articles were successfully extracted during the GDELT pilot:
-
-| Article source              | Extracted characters |
-| --------------------------- | -------------------: |
-| Rappler — fault explanation |                6,634 |
-| Rappler — death toll report |                1,670 |
-| Philstar — tent city report |                1,660 |
-
-The basic extraction pipeline has therefore been demonstrated:
-
-```text
-News Search
-    ↓
-Article URL
-    ↓
-Article Page
-    ↓
-Trafilatura
-    ↓
-Article Body Text
-```
-
-However, extraction success must still be validated across a larger and more diverse set of sources before the pipeline is considered production-ready.
-
----
-
-# 12. Data Cleaning Requirements
-
-Before the corpus is used for annotation or modeling, the collection pipeline must handle:
-
-### Language filtering
-
-Keep the initial research corpus English-only.
-
-### Duplicate removal
-
-Multiple search results may point to the same article or syndicated content.
-
-### Event matching
-
-Articles must actually relate to the target event.
-
-### Date validation
-
-Articles must fall within the defined collection window.
-
-### URL validation
-
-The original article URL should be preserved.
-
-### Source tracking
-
-The publication/source domain should be retained.
-
-### Extraction validation
-
-Articles with missing or unusable text should be recorded rather than silently removed.
-
----
-
-# 13. Standard Article Record
-
-Regardless of whether the article originates from GDELT, Media Cloud, or another source, the project should normalize it into a common structure.
-
-A target structure is:
-
-```text
-event_id
-event_name
-title
-source
-domain
-publication_date
-url
-language
-query
-article_text
-collection_source
-collection_timestamp
-```
-
-This provides a stable interface for the downstream research pipeline.
-
----
-
-# 14. Current Technical Environment
-
-The project is being developed locally using VS Code.
-
-Development environment:
-
-```text
-Python 3.14.7
-```
-
-A Python virtual environment is used for the project.
-
-The basic environment has been configured with packages including:
-
-```text
-requests
-pandas
-numpy
-python-dateutil
-tzdata
-certifi
-urllib3
-idna
-charset_normalizer
-trafilatura
-```
-
----
-
-# 15. Current Scripts
-
-The project has used the following Phase 1 scripts:
-
-```text
-collect_gdelt.py
-test_gdelt.py
-test_extraction.py
-inspect_gdelt.py
-```
-
-These scripts were primarily created for the GDELT feasibility stage.
-
-As the project transitions to Media Cloud, the collection layer should be reorganized so that the news-source implementation is separated from the common data-processing pipeline.
-
-A future structure may look like:
-
-```text
-collect_mediacloud.py
-normalize_articles.py
-clean_articles.py
-extract_article_text.py
-validate_collection.py
-```
-
-The exact structure will be finalized after the Media Cloud integration is tested.
-
----
-
-# 16. Current Project Architecture
-
-The intended architecture is:
-
-```text
-                ┌───────────────┐
-                │ Event List    │
-                └───────┬───────┘
-                        ↓
-              ┌───────────────────┐
-              │ News Source Layer │
-              │                   │
-              │ Media Cloud       │
-              │ GDELT (legacy)    │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Normalization     │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Cleaning          │
-              │ Deduplication     │
-              │ Event Matching    │
-              │ Language Filter   │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Article Text      │
-              │ Extraction        │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Research Corpus   │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Human Annotation  │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ ABS / RS          │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Fake-News Model   │
-              └─────────┬─────────┘
-                        ↓
-              ┌───────────────────┐
-              │ Entropy vs        │
-              │ Reliability       │
-              │ Selection         │
-              └───────────────────┘
-```
-
----
-
-# 17. Immediate Next Steps
-
-## Step 1 — Complete Media Cloud integration
-
-Determine:
-
-* how searches are performed
-* what fields are returned
-* how article URLs are represented
-* how dates are represented
-* how sources/domains are represented
-* how search results are paginated
-* what limits exist
-* how reproducible the search process is
-
----
-
-## Step 2 — Build a normalized article format
-
-Convert Media Cloud output into the project's standard article record.
-
-Do not make the downstream research code depend directly on Media Cloud's raw schema.
-
----
-
-## Step 3 — Re-run the 10-event pilot
-
-Use the same event definitions where possible.
-
-For each event:
-
-```text
-Search
- ↓
-Collect
- ↓
-Normalize
- ↓
-Filter English
- ↓
-Remove duplicates
- ↓
-Validate event relevance
- ↓
-Extract text
- ↓
-Store raw + cleaned data
-```
-
----
-
-## Step 4 — Validate the pilot
-
-Measure:
-
-* number of search results
-* relevant article count
-* English article count
-* duplicate count
-* text-extraction success rate
-* source diversity
-* date-window compliance
-* failed URLs
-
-This will provide evidence for whether the Media Cloud pipeline is suitable for scaling.
-
----
-
-## Step 5 — Only then scale
-
-The intended progression remains:
-
-```text
-10 events
-   ↓
-25 events
-   ↓
-50–100 events
-```
-
-Scaling should happen only after the 10-event pipeline is reproducible.
-
----
-
-# 18. Future Research Stages
-
-Once the corpus is stable:
-
-### Human Annotation
-
-Develop the annotation codebook and annotate a representative subset using multiple annotators.
-
-### Inter-Annotator Agreement
-
-Measure agreement using appropriate statistical methods, including Krippendorff's alpha where applicable.
-
-### ABS
-
-Develop and validate the planned reliability-related score.
-
-### RS
-
-Develop and validate the reasoning/source-related score.
-
-### Statistical Analysis
-
-Study relationships among:
-
-* ABS
-* RS
-* engagement
-* medium
-* topic
-* event
-
-### Fake-News Detection Baseline
-
-Develop and evaluate the base fake-news detection model.
-
-### Entropy Baseline
-
-Implement entropy-based sample selection for test-time adaptation.
-
-### Reliability-Aware Selection
-
-Introduce reliability information into the sample-selection strategy.
-
-### Ablation
-
-Remove individual reliability components to determine their contribution.
-
-### Robustness
-
-Evaluate whether findings remain stable under alternative settings and held-out data.
-
----
-
-# 19. What Has NOT Been Demonstrated Yet
-
-The following are still hypotheses or future experiments:
-
-* that Media Cloud is superior to GDELT
-* that the final corpus will contain a particular number of usable articles
-* that ABS is predictive
-* that RS is predictive
-* that entropy is insufficient
-* that reliability-aware selection improves test-time adaptation
-* that the proposed method outperforms entropy-based selection
-
-These claims should **not** be made until supported by experimental evidence.
-
----
-
-# 20. Present Research Status
-
-> **The project has completed the initial data-collection feasibility stage using GDELT and has identified intermittent HTTP 429 rate limiting as a major obstacle to reliable multi-event collection. The current phase is therefore focused on integrating and validating Media Cloud as an alternative online-news search source, while preserving a standardized article format and the existing downstream research architecture. The immediate objective is to complete and validate the 10-event pilot before scaling the corpus and proceeding to annotation, reliability scoring, and test-time adaptation experiments.**
-
----
-
-# 21. Current Priority
-
-The immediate priority is:
-
-```text
-Media Cloud
-     ↓
-10-event pilot
-     ↓
-Normalization
-     ↓
-Cleaning
-     ↓
-Event matching
-     ↓
-Article extraction
-     ↓
-Validation
-     ↓
-Stable corpus
-```
-
-**Do not move to ABS, RS, entropy, or test-time adaptation experiments until the data pipeline is sufficiently stable.**
+> **README rewritten 2026-11-26.** The previous version (2026-09-29) described an early Phase 1 in which Media Cloud
+> was still being tested. That no longer matches the project. The old text is kept in git history and in
+> `data/processed/_backups/readme_20261126/`.
+
+## 1. Research question
+Entropy-based test-time adaptation accepts confident pseudo-labels, and some of those are wrong. The project tests
+whether **journalistic presentation features** explain part of what entropy misses:
+- **S** = sensationalism;
+- **D** = headline–body misalignment;
+- **F** = framing intensity (secondary; to be dropped if it fails its reliability gate).
+
+- **Primary question (Stage 2):** under a specified distribution shift, do independently and reliably measured
+  presentation features explain pseudo-label errors among low-entropy predictions, beyond entropy and known
+  confounders?
+  - **RQ2a (diagnostic):** among predictions that entropy selection would accept, are human-measured S/F/D associated
+    with error?
+  - **RQ2b (interventional):** does S/F/D-informed filtering improve test-time adaptation over entropy-only
+    selection? Attempted only if RQ2a is positive.
+- **Measurement question (Stage 1):** can S, F and D be applied reliably by human annotators who are blind to AI
+  labels and veracity?
+
+**Source:** `Beyond Entropy — Recovery Research Design (Stage 1 Stage 2).md` §A. Nothing above is demonstrated yet.
+
+## 2. Project structure: two versions, six phases
+Phases:
+1. Data collection and dataset preparation
+2. Annotation and reliability
+3. Statistical analysis
+4. ABS (Attention-Bias Score)
+5. RS (Reason Score)
+6. Hypothesis testing and experiments
+
+| | V1 (completed pilot; protected) | V2 (redesigned programme) |
+|---|---|---|
+| Phase 1 | 10-event pilot collection (GDELT + Media Cloud); GDELT results truncated by retrieval caps | **In progress.** Media Cloud discovery, publisher retrieval, restricted archive fallback, automated QC (details below) |
+| Phase 2 | frozen 759-article dataset with **AI-assisted, researcher-approved** labels (not independent human annotation); Stage 1 pilot α (A1/A2, preliminary); Calibration Round 1 (A3/A4) provisional, not usable as reliability evidence | not started; single annotator (the researcher) |
+| Phase 3 | complete: descriptive and inferential analysis with deduplication sensitivity (`Phase3_Analysis/`) | not started |
+| Phases 4–6 | ABS an experimental prototype; RS a feature-only prototype; Phase 6 exploratory. None validated against independent human labels (`reports/PHASES_4_5_6_COMPLETION_REPORT_2026-11-23.md`) | not started |
+
+**V1 reproduction:** `REPRODUCE.md`. The frozen V1 dataset is
+`Phase2_Final/BEYOND_ENTROPY_PHASE2_FINAL_DATASET_759_2026-10-25.csv` (SHA-256
+`3f9c81f001a689dce386dca3b77a48418d72ba3cbe68a69c0e85ce85d22513b7`).
+
+## 3. V2 Phase 1: current state (checkpoint B33, 2026-11-25)
+
+**Registry:**
+
+| Measure | Count |
+|---|---:|
+| Events (`event_list.csv`; window = anchor date to anchor + 6 days) | 10 |
+| Discovery hits / unique articles | 5,690 / 5,653 |
+| Awaiting relevance screening (passed automated QC) | 4,071 |
+| Excluded by automated QC (non-English, non-article, press release) | 566 |
+| No usable text (robots, HTTP errors, no archive, paywall, wrong page, unreadable) | 984 |
+| Teaser only | 32 |
+
+**Done:**
+- screening protocol decisions D-A to D-G approved;
+- **SP-v1** drafted (`scripts/v2_screening/protocol/SP-v1/`, not frozen);
+- a blinded screening tool with tests;
+- near-duplicate candidates generated, and an 80-pair review sheet prepared.
+
+**Waiting on the researcher:**
+- labelling the 80 pairs;
+- reviewing the scope cards;
+- approving SP-v1.
+
+**Then:**
+1. near-duplicate thresholds and syndication groups;
+2. the frame freeze;
+3. a seeded sample;
+4. blinded relevance screening;
+5. an intra-rater re-screen.
+
+**Latest reports:** `reports/v2_execution/`, `reports/phase1_decision_session/`, `reports/post_fallback_qc_20261124/`.
+
+## 4. Repository map
+| Path | Content |
+|---|---|
+| `scripts/v2_data/` | V2 data layer: canonical URLs and IDs, schema and validator (append-only, QC state machine), exact and near-duplicate detection, manifests, language QC |
+| `scripts/v2_phase1/` | V2 collection, archive fallback, verification, record corrections, dedup review |
+| `scripts/v2_screening/` | blinded local screening tool; SP-v1 protocol bundle |
+| `data/processed/` | collected data (git-ignored; contains publisher text) |
+| `reports/` | all reports; `reports/research_planning/` holds the V2 planning framework |
+| `Phase2_Final/`, `phase2_v1/`, `stage1_pilot_reliability/`, `Phase3_Analysis/`, `models/` | **V1 material (protected)** |
+| `env/` | V2 environment specification |
+| Root `*.py` scripts | V1-era collection and analysis scripts, kept for provenance |
+
+## 5. Environments
+| Environment | Used for |
+|---|---|
+| `.venv-v2` (CPython 3.14.7; see `env/README_V2_ENVIRONMENT.md`) | V2 collection, QC, data-layer tests |
+| `.venv` | screening tool, Excel outputs, figures |
+
+Run scripts from the repository root with `python -I -B`.
+
+**Tests:**
+- `.venv/Scripts/python.exe -I -B -m unittest discover -s scripts/v2_screening/tests`
+- `.venv-v2/Scripts/python.exe -I -B -m unittest discover -s scripts/v2_data/tests`
+- `.venv-v2/Scripts/python.exe -I -B -m unittest discover -s scripts/v2_phase1/tests`
+
+## 6. Integrity rules
+- V1 material is never modified. Data changes are append-only, with backups and checkpoints.
+- AI-generated labels are never treated as ground truth or described as human annotation.
+- Archive retrieval is used only for technical failures. It never bypasses paywalls, robots.txt or access controls.
+- Relevance screening is blinded: outlet, URL, dates and duplicate status are hidden from the screener.
+- Intra-rater consistency (single annotator) is reported as such, never as inter-rater reliability.
+
+**Not yet demonstrated:**
+- that presentation features explain entropy's errors;
+- that ABS or RS are valid measures;
+- that reliability-aware selection improves test-time adaptation.

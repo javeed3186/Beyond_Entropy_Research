@@ -1,0 +1,1 @@
+Verified copy of the blank A4 workbook as issued (SHA-256 equals the A4 packet MANIFEST.sha256 entry). Copied 2026-11-24 from the packet build release folder because the packet path now holds a returned file. Used only as the --issued reference for intake.
